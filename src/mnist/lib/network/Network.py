@@ -56,3 +56,13 @@ class Network:
         grads_w.reverse()
         grads_b.reverse()
         return grads_w, grads_b
+
+    def update(
+        self,
+        grads_w: list[npt.NDArray[np.float64]],
+        grads_b: list[npt.NDArray[np.float64]],
+        learing_rate: float,
+    ) -> None:
+        for w, b, dw, db in zip(self.weights, self.biases, grads_w, grads_b):
+            w -= learing_rate * dw
+            b -= learing_rate * db
