@@ -20,10 +20,18 @@ class Network:
             self.weights.append(rng.normal(0.0, stdev, size=(n_in, n_out)))
             self.biases.append(np.zeros(n_out))
 
-    def forward(self, X: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-        a: npt.NDArray[np.float64] = X
+    def forward(
+        self, X: npt.NDArray[np.float64]
+    ) -> tuple[list[npt.NDArray[np.float64]], list[npt.NDArray[np.float64]]]:
+        activations: list[npt.NDArray[np.float64]] = [X]
+        zs: list[npt.NDArray[np.float64]] = []
         last: int = len(self.weights) - 1
         for i, (w, b) in enumerate(zip(self.weights, self.biases)):
-            z: npt.NDArray[np.float64] = a @ w + b
-            a = softmax(z) if i == last else relu(z)
-        return a
+            z: npt.NDArray[np.float64] = activations[-1] @ w + b
+            zs.append(z)
+            activations.append(softmax(z) if i == last else relu(z))
+        return activations, zs
+
+    def predict(self, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        activations, _ = self.forward(x)
+        return activations[-1]

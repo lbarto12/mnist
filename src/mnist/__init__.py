@@ -38,11 +38,8 @@ def main() -> None:
     X = Images(images).prepare()  # however you've named it
 
     probs = net.forward(X[:5])
-    print(probs.shape)  # (5, 10)
-    print(probs.sum(axis=1))  # five values, all 1.0 (or 0.9999999999 etc.)
-    print(np.round(probs[0], 3))  # 10 probabilities for the first image
 
-    predictions = net.forward(X).argmax(axis=1)
+    predictions = net.predict(X).argmax(axis=1)
     print("accuracy:", (predictions == labels.data).mean())
 
     # 1. A tiny case you can work out by hand
@@ -52,4 +49,27 @@ def main() -> None:
 
     # 2. The untrained network on the full training set
     Y = Labels(labels).prepare()
-    print(cross_entropy(net.forward(X), Y))  # around 2.3
+    print(cross_entropy(net.predict(X), Y))  # around 2.3
+
+    Xb, Yb = X[:100], Y[:100]  # a small batch is plenty for checking
+
+    activations, zs = net.forward(Xb)
+    dz = (activations[-1] - Yb) / len(Yb)
+    dW = activations[-2].T @ dz
+    db = dz.sum(axis=0)
+    print(dW.shape, db.shape)  # (64, 10) (10,)
+
+    # Numerical check on one weight: nudge it both ways and measure the loss directly
+    h = 1e-5
+    w = net.weights[-1]
+    original = float(w[0, 0])
+
+    w[0, 0] = original + h
+    loss_plus = cross_entropy(net.predict(Xb), Yb)
+    w[0, 0] = original - h
+    loss_minus = cross_entropy(net.predict(Xb), Yb)
+    w[0, 0] = original  # put it back
+
+    numeric = (loss_plus - loss_minus) / (2 * h)
+    print("numeric:", numeric)
+    print("backprop:", dW[0, 0])
