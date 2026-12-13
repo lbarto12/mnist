@@ -50,7 +50,7 @@ class Network:
             grads_w.append(activations[i].T @ dz)
             grads_b.append(dz.sum(axis=0))
             if i > 0:
-                da: npt.NDArray[np.float64] = dz @ self.weights
+                da: npt.NDArray[np.float64] = dz @ self.weights[i].T
                 dz = da * (zs[i - 1] > 0)
 
         grads_w.reverse()
