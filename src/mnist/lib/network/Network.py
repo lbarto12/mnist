@@ -35,3 +35,24 @@ class Network:
     def predict(self, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         activations, _ = self.forward(x)
         return activations[-1]
+
+    def backward(
+        self,
+        activations: list[npt.NDArray[np.float64]],
+        zs: list[npt.NDArray[np.float64]],
+        Y: npt.NDArray[np.float64],
+    ) -> tuple[list[npt.NDArray[np.float64]], list[npt.NDArray[np.float64]]]:
+        grads_w: list[npt.NDArray[np.float64]] = []
+        grads_b: list[npt.NDArray[np.float64]] = []
+
+        dz: npt.NDArray[np.float64] = (activations[-1] - Y) / len(Y)
+        for i in reversed(range(len(self.weights))):
+            grads_w.append(activations[i].T @ dz)
+            grads_b.append(dz.sum(axis=0))
+            if i > 0:
+                da: npt.NDArray[np.float64] = dz @ self.weights
+                dz = da * (zs[i - 1] > 0)
+
+        grads_w.reverse()
+        grads_b.reverse()
+        return grads_w, grads_b
