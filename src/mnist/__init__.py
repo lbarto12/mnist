@@ -5,10 +5,10 @@ import numpy as np
 import numpy.typing as npt
 
 from mnist.lib.load.Reader import Reader
-from mnist.lib.network.loss import accuracy, cross_entropy
 from mnist.lib.network.Network import Network
 from mnist.lib.parse.Images import Images
 from mnist.lib.parse.Labels import Labels
+from mnist.lib.training.train import train
 
 DATA_DIR: Path = Path(__file__).parent / "local"
 
@@ -20,22 +20,27 @@ def show(image: npt.NDArray[np.uint8]) -> None:
 
 
 def main() -> None:
+    # 1. Load the raw files
+    train_images = Images(Reader(str(DATA_DIR / "train-images-idx3-ubyte.gz")).result())
+    train_labels = Labels(Reader(str(DATA_DIR / "train-labels-idx1-ubyte.gz")).result())
+    test_images = Images(Reader(str(DATA_DIR / "t10k-images-idx3-ubyte.gz")).result())
+    test_labels = Labels(Reader(str(DATA_DIR / "t10k-labels-idx1-ubyte.gz")).result())
 
+    # 2. Convert to network-ready arrays
+    X_train = train_images.prepare()  # (60000, 784), floats 0–1
+    Y_train = train_labels.prepare()  # (60000, 10)
+    X_test = test_images.prepare()  # (10000, 784)
+    Y_test = test_labels.prepare()  # (10000, 10)
+
+    # 3. Build a fresh network and train it
     net = Network([784, 128, 64, 10])
-
-    images = Reader(str(DATA_DIR / "train-images-idx3-ubyte.gz")).result()
-    labels = Reader(str(DATA_DIR / "train-labels-idx1-ubyte.gz")).result()
-
-    X = Images(images).prepare()  # (60000, 784) floats, or however you've named it
-    Y = Labels(labels).prepare()  # (60000, 10)
-
-    Xb, Yb = X[:100], Y[:100]
-
-    for step in range(201):
-        activations, zs = net.forward(Xb)
-        if step % 20 == 0:
-            loss = cross_entropy(activations[-1], Yb)
-            acc = accuracy(activations[-1], Yb)
-            print(f"step {step:3d}  loss {loss:.4f}  accuracy {acc:.2f}")
-        grads_w, grads_b = net.backward(activations, zs, Yb)
-        net.update(grads_w, grads_b, 0.1)
+    train(
+        net,
+        X_train,
+        Y_train,
+        X_test,
+        Y_test,
+        epochs=10,
+        batch_size=64,
+        learning_rate=0.1,
+    )
