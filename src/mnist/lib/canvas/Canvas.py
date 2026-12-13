@@ -6,9 +6,11 @@ import numpy as np
 import numpy.typing as npt
 import pygame
 
+from mnist.lib.canvas.normalise import to_mnist
+
 
 class Canvas:
-    def __init__(self, grid: int = 28, scale: int = 20, fps: int = 60) -> None:
+    def __init__(self, grid: int = 28, scale: int = 28, fps: int = 60) -> None:
         self.grid: int = grid
         self.scale: int = scale
         self.fps: int = fps
@@ -19,8 +21,12 @@ class Canvas:
         _ = pygame.init()
         self._size: int = grid * scale
         self._panel: int = 90
+        self._button_strip: int = 44
         self._screen: pygame.Surface = pygame.display.set_mode(
-            (self._size, self._size + self._panel)
+            (self._size, self._size + self._panel + self._button_strip)
+        )
+        self._clear_button: pygame.Rect = pygame.Rect(
+            8, self._size + self._panel + 4, self._size - 16, self._button_strip - 12
         )
         pygame.display.set_caption("draw a digit   C = clear")
         self._font: pygame.font.Font = pygame.font.Font(None, 24)
@@ -41,9 +47,13 @@ class Canvas:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return False
+            if event.type == pygame.MOUSEBUTTONDOWN and self._clear_button.collidepoint(
+                pygame.mouse.get_pos()
+            ):
+                self._clear()
 
         if pygame.key.get_pressed()[pygame.K_c]:
-            self._pixels[:] = 0.0
+            self._clear()
 
         if pygame.mouse.get_pressed()[0]:
             mx, my = pygame.mouse.get_pos()
@@ -58,10 +68,13 @@ class Canvas:
         return True
 
     def pixels(self) -> npt.NDArray[np.float64]:
-        return self._pixels.reshape(1, self.grid * self.grid).copy()
+        return to_mnist(self._pixels).reshape(1, self.grid * self.grid)
 
     def show_prediction(self, probs: npt.NDArray[np.float64]) -> None:
         self._probs = [probs.item(i) for i in range(10)]
+
+    def _clear(self) -> None:
+        self._pixels[:] = 0.0
 
     def _stroke(self, start: tuple[float, float], end: tuple[float, float]) -> None:
         steps = max(1, int(math.dist(start, end) * 3))
@@ -86,6 +99,7 @@ class Canvas:
                 rect = (c * self.scale, r * self.scale, self.scale, self.scale)
                 _ = pygame.draw.rect(self._screen, (shade, shade, shade), rect)
         self._draw_panel()
+        self._draw_clear_button()
         pygame.display.flip()
 
     def _draw_panel(self) -> None:
@@ -105,3 +119,12 @@ class Canvas:
             _ = self._screen.blit(
                 label, (x + slot // 2 - label.get_width() // 2, top + self._panel - 22)
             )
+
+    def _draw_clear_button(self) -> None:
+        strip = (0, self._size + self._panel, self._size, self._button_strip)
+        _ = self._screen.fill((30, 30, 30), strip)
+        hovered = self._clear_button.collidepoint(pygame.mouse.get_pos())
+        colour = (90, 90, 90) if hovered else (60, 60, 60)
+        _ = pygame.draw.rect(self._screen, colour, self._clear_button, border_radius=6)
+        label = self._font.render("Clear", True, (230, 230, 230))
+        _ = self._screen.blit(label, label.get_rect(center=self._clear_button.center))
