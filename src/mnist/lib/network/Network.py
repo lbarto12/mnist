@@ -1,8 +1,10 @@
 import math
 from itertools import pairwise
+from typing import cast
 
 import numpy as np
 import numpy.typing as npt
+from numpy.lib.npyio import NpzFile
 from numpy.random import Generator
 
 from mnist.lib.network.select import relu, softmax
@@ -66,3 +68,33 @@ class Network:
         for w, b, dw, db in zip(self.weights, self.biases, grads_w, grads_b):
             w -= learing_rate * dw
             b -= learing_rate * db
+
+    def save(self, path: str) -> None:
+        arrays: dict[str, npt.NDArray[np.float64]] = {}
+        for i, (w, b) in enumerate(zip(self.weights, self.biases)):
+            arrays[f"w{i}"] = w
+            arrays[f"b{i}"] = b
+        np.savez(path, allow_pickle=False, **arrays)
+
+    @classmethod
+    def load(cls, path: str) -> Network:
+        with cast(NpzFile, np.load(path)) as data:
+            n_layers: int = len(data.files) // 2
+            weights = [
+                np.asarray(data[f"w{i}"], dtype=np.float64) for i in range(n_layers)
+            ]
+            biases = [
+                np.asarray(data[f"b{i}"], dtype=np.float64) for i in range(n_layers)
+            ]
+
+        sizes: list[int] = []
+        for w in weights:
+            shape: tuple[int, ...] = w.shape
+            if not sizes:
+                sizes.append(shape[0])
+            sizes.append(shape[1])
+
+        net: Network = cls(sizes)
+        net.weights = weights
+        net.biases = biases
+        return net
