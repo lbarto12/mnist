@@ -4,13 +4,16 @@ from typing import cast
 import numpy as np
 import numpy.typing as npt
 
+from mnist.lib.canvas.Canvas import Canvas
 from mnist.lib.load.Reader import Reader
 from mnist.lib.network.Network import Network
+from mnist.lib.network.loss import accuracy
 from mnist.lib.parse.Images import Images
 from mnist.lib.parse.Labels import Labels
 from mnist.lib.training.train import train
 
 DATA_DIR: Path = Path(__file__).parent / "local"
+WEIGHTS_PATH: Path = Path(__file__).parent / "local" / "weights.npz"
 
 
 def show(image: npt.NDArray[np.uint8]) -> None:
@@ -32,15 +35,29 @@ def main() -> None:
     X_test = test_images.prepare()  # (10000, 784)
     Y_test = test_labels.prepare()  # (10000, 10)
 
-    # 3. Build a fresh network and train it
-    net = Network([784, 128, 64, 10])
-    train(
-        net,
-        X_train,
-        Y_train,
-        X_test,
-        Y_test,
-        epochs=10,
-        batch_size=64,
-        learning_rate=0.1,
-    )
+    # 3. Build a fresh network and train it, or load existing
+    net: Network
+    if WEIGHTS_PATH.exists():
+        net = Network.load(str(WEIGHTS_PATH))
+        print("loaded saved weights")
+    else:
+        net = Network([784, 128, 64, 10])
+        train(
+            net,
+            X_train,
+            Y_train,
+            X_test,
+            Y_test,
+            epochs=30,
+            batch_size=64,
+            learning_rate=0.1,
+        )
+        net.save(str(WEIGHTS_PATH))
+        print("saved weights")
+
+    print("test accuracy:", accuracy(net.predict(X_test), Y_test))
+
+    # 4. Draw digits and classify them live
+    with Canvas() as canvas:
+        while canvas.update():
+            canvas.show_prediction(net.predict(canvas.pixels()))
