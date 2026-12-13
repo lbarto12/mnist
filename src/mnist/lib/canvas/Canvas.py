@@ -10,7 +10,9 @@ from mnist.lib.canvas.normalise import to_mnist
 
 
 class Canvas:
-    def __init__(self, grid: int = 28, scale: int = 28, fps: int = 60) -> None:
+    def __init__(
+        self, grid: int = 28, scale: int = 28, fps: int = 60, side_width: int = 0
+    ) -> None:
         self.grid: int = grid
         self.scale: int = scale
         self.fps: int = fps
@@ -22,8 +24,10 @@ class Canvas:
         self._size: int = grid * scale
         self._panel: int = 90
         self._button_strip: int = 44
+        self._side_width: int = side_width
+        self._height: int = self._size + self._panel + self._button_strip
         self._screen: pygame.Surface = pygame.display.set_mode(
-            (self._size, self._size + self._panel + self._button_strip)
+            (self._size + side_width, self._height)
         )
         self._clear_button: pygame.Rect = pygame.Rect(
             8, self._size + self._panel + 4, self._size - 16, self._button_strip - 12
@@ -67,6 +71,12 @@ class Canvas:
         _ = self._clock.tick(self.fps)
         return True
 
+    def side_surface(self) -> pygame.Surface:
+        return self._screen.subsurface((self._size, 0, self._side_width, self._height))
+
+    def present(self) -> None:
+        pygame.display.flip()
+
     def pixels(self) -> npt.NDArray[np.float64]:
         return to_mnist(self._pixels).reshape(1, self.grid * self.grid)
 
@@ -100,7 +110,6 @@ class Canvas:
                 _ = pygame.draw.rect(self._screen, (shade, shade, shade), rect)
         self._draw_panel()
         self._draw_clear_button()
-        pygame.display.flip()
 
     def _draw_panel(self) -> None:
         top = self._size

@@ -6,11 +6,13 @@ import numpy.typing as npt
 
 from mnist.lib.canvas.Canvas import Canvas
 from mnist.lib.load.Reader import Reader
-from mnist.lib.network.Network import Network
 from mnist.lib.network.loss import accuracy
+from mnist.lib.network.Network import Network
 from mnist.lib.parse.Images import Images
 from mnist.lib.parse.Labels import Labels
 from mnist.lib.training.train import train
+from mnist.lib.visualizer.constants import PANEL_WIDTH
+from mnist.lib.visualizer.Visualizer import Visualizer
 
 DATA_DIR: Path = Path(__file__).parent / "local"
 WEIGHTS_PATH: Path = Path(__file__).parent / "local" / "weights.npz"
@@ -58,6 +60,10 @@ def main() -> None:
     print("test accuracy:", accuracy(net.predict(X_test), Y_test))
 
     # 4. Draw digits and classify them live
-    with Canvas() as canvas:
+    with Canvas(side_width=PANEL_WIDTH) as canvas:
+        visualizer = Visualizer(canvas.side_surface(), net.sizes)
         while canvas.update():
-            canvas.show_prediction(net.predict(canvas.pixels()))
+            activations, _ = net.forward(canvas.pixels())
+            canvas.show_prediction(activations[-1])
+            visualizer.draw(activations)
+            canvas.present()
