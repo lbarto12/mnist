@@ -6,6 +6,9 @@ import numpy.typing as npt
 
 from mnist.lib.load.Reader import Reader
 from mnist.lib.network.Network import Network
+from mnist.lib.network.loss import cross_entropy
+from mnist.lib.parse.Images import Images
+from mnist.lib.parse.Labels import Labels
 
 DATA_DIR: Path = Path(__file__).parent / "local"
 
@@ -31,3 +34,22 @@ def main() -> None:
 
     total = sum(w.size + b.size for w, b in zip(net.weights, net.biases))
     print("total parameters:", total)
+
+    X = Images(images).prepare()  # however you've named it
+
+    probs = net.forward(X[:5])
+    print(probs.shape)  # (5, 10)
+    print(probs.sum(axis=1))  # five values, all 1.0 (or 0.9999999999 etc.)
+    print(np.round(probs[0], 3))  # 10 probabilities for the first image
+
+    predictions = net.forward(X).argmax(axis=1)
+    print("accuracy:", (predictions == labels.data).mean())
+
+    # 1. A tiny case you can work out by hand
+    p = np.array([[0.7, 0.2, 0.1]])
+    t = np.array([[1.0, 0.0, 0.0]])
+    print(cross_entropy(p, t))  # -log(0.7) ≈ 0.3567
+
+    # 2. The untrained network on the full training set
+    Y = Labels(labels).prepare()
+    print(cross_entropy(net.forward(X), Y))  # around 2.3
