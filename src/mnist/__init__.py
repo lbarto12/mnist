@@ -5,9 +5,8 @@ import numpy as np
 import numpy.typing as npt
 
 from mnist.lib.load.Reader import Reader
-from mnist.lib.network.check import check_gradients
-from mnist.lib.network.Network import Network
 from mnist.lib.network.loss import accuracy, cross_entropy
+from mnist.lib.network.Network import Network
 from mnist.lib.parse.Images import Images
 from mnist.lib.parse.Labels import Labels
 
