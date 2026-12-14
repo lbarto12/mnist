@@ -1,5 +1,6 @@
 import gzip
 import struct
+
 import numpy as np
 import numpy.typing as npt
 
